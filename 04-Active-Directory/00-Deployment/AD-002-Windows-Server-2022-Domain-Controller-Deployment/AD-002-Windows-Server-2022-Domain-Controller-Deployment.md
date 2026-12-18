@@ -111,9 +111,10 @@ Properties → Computer Name → Change**. The server was kept in a
 workgroup at this stage because it was being configured as the first
 domain controller in a new forest.
 
-**Evidence:** `images/01-server-manager-first-login.png`,
-`images/02-local-server-properties.png`,
-`images/03-rename-server-dc01.webp`
+![01 server manager first login](images/01-server-manager-first-login.webp)
+![02 local server properties](images/02-local-server-properties.webp)
+![03 rename server dc01](images/03-rename-server-dc01.webp)
+
 
 ### 5.2 Configure the static IPv4 address
 
@@ -138,8 +139,9 @@ Get-NetIPAddress -InterfaceAlias "Ethernet" -AddressFamily IPv4 |
 The output confirmed the host name `DC01`, IPv4 address `192.168.10.10`,
 and a `/24` prefix.
 
-**Evidence:** `images/04-static-ipv4-configuration.png`,
-`images/05-static-ipv4-verification.webp`
+![04 static ipv4 configuration](images/04-static-ipv4-configuration.webp)
+![05 static ipv4 verification](images/05-static-ipv4-verification.webp)
+
 
 > **Network note:** A blank default gateway can be suitable for an
 > isolated lab network. A gateway is required if this server must
@@ -165,7 +167,8 @@ The verification output showed:
 Correct time configuration is important in Active Directory environments
 because Kerberos authentication is time-sensitive.
 
-**Evidence:** `images/06-time-zone-south-africa.png`
+![06 time zone south africa](images/06-time-zone-south-africa.webp)
+
 
 ### 5.4 Install the Active Directory Domain Services role
 
@@ -188,14 +191,14 @@ The role installation completed successfully. Server Manager then
 displayed the post-deployment action to promote the server to a domain
 controller.
 
-**Evidence:**\
-`images/07-add-roles-before-you-begin.png`\
-`images/08-installation-type.png`\
-`images/09-select-destination-server.png`\
-`images/10-add-ad-ds-features.png`\
-`images/11-ad-ds-role-information.png`\
-`images/12-confirm-ad-ds-installation.png`\
-`images/13-ad-ds-role-installation-success.webp`
+![07 add roles before you begin](images/07-add-roles-before-you-begin.webp)
+![08 installation type](images/08-installation-type.webp)
+![09 select destination server](images/09-select-destination-server.webp)
+![10 add ad ds features](images/10-add-ad-ds-features.webp)
+![11 ad ds role information](images/11-ad-ds-role-information.webp)
+![12 confirm ad ds installation](images/12-confirm-ad-ds-installation.webp)
+![13 ad ds role installation success](images/13-ad-ds-role-installation-success.webp)
+
 
 ### 5.5 Promote the server to a domain controller
 
@@ -220,7 +223,8 @@ On the Domain Controller Options page:
 
 The DSRM password is deliberately not recorded in this document.
 
-**Evidence:** `images/14-domain-controller-options.png`
+![14 domain controller options](images/14-domain-controller-options.webp)
+
 
 ### 5.6 DNS options and additional options
 
@@ -236,8 +240,9 @@ The NetBIOS domain name was confirmed as:
 AD
 ```
 
-**Evidence:** `images/15-dns-delegation-notice.png`,
-`images/16-netbios-domain-name.png`
+![15 dns delegation notice](images/15-dns-delegation-notice.webp)
+![16 netbios domain name](images/16-netbios-domain-name.webp)
+
 
 ### 5.7 Confirm AD DS storage paths
 
@@ -253,7 +258,8 @@ These defaults are acceptable for this lab. In production, storage
 placement should be planned according to capacity, performance, backup,
 and recovery requirements.
 
-**Evidence:** `images/17-ad-ds-storage-paths.png`
+![17 ad ds storage paths](images/17-ad-ds-storage-paths.webp)
+
 
 ### 5.8 Review and run prerequisite checks
 
@@ -272,8 +278,9 @@ including:
 The warnings were reviewed. The delegation warning did not prevent the
 creation of the new forest. The deployment proceeded.
 
-**Evidence:** `images/18-review-new-forest.png`,
-`images/19-prerequisite-check.png`
+![18 review new forest](images/18-review-new-forest.webp)
+![19 prerequisite check](images/19-prerequisite-check.webp)
+
 
 ### 5.9 Complete domain-controller promotion
 
@@ -285,7 +292,8 @@ This server was successfully configured as a domain controller.
 
 The server then restarted to complete the domain-controller promotion.
 
-**Evidence:** `images/20-promotion-success-restart.png`
+![20 promotion success restart](images/20-promotion-success-restart.webp)
+
 
 ## 6. Post-Deployment Validation
 
@@ -307,7 +315,8 @@ The returned domain information confirmed:
 -   PDC Emulator: `DC01.ad.ubuntupay.test`
 -   Infrastructure Master: `DC01.ad.ubuntupay.test`
 
-**Evidence:** `images/21-ad-domain-verification.png`
+![21 ad domain verification](images/21-ad-domain-verification.webp)
+
 
 ### 6.2 Verify the forest
 
@@ -326,7 +335,8 @@ The returned forest information confirmed:
 
 The forest contained the newly created domain.
 
-**Evidence:** `images/22-ad-forest-verification.png`
+![22 ad forest verification](images/22-ad-forest-verification.webp)
+
 
 ### 6.3 Verify the domain controller
 
@@ -346,7 +356,8 @@ The output confirmed:
 -   LDAP port: `389`
 -   Operating system: Windows Server 2022 Standard Evaluation
 
-**Evidence:** `images/23-domain-controller-verification.png`
+![23 domain controller verification](images/23-domain-controller-verification.webp)
+
 
 ### 6.4 Verify core Active Directory services
 
@@ -366,7 +377,8 @@ The captured output showed all five services in the `Running` state:
   KDC        Kerberos Key Distribution Center   Running
   ADWS       Active Directory Web Services      Running
 
-**Evidence:** `images/24-ad-ds-services-running.png`
+![24 ad ds services running](images/24-ad-ds-services-running.webp)
+
 
 ### 6.5 Run the DNS diagnostic test
 
@@ -380,7 +392,8 @@ The captured summary reported that the DNS tests passed for the domain
 controller. It identified `192.168.10.10` as the DNS server for `DC01`
 and confirmed that the domain's DNS test passed.
 
-**Evidence:** `images/25-dcdiag-dns-test.webp`
+![25 dcdiag dns test](images/25-dcdiag-dns-test.webp)
+
 
 ### 6.6 Review DNS client configuration and correct the IPv4 resolver
 
@@ -410,9 +423,9 @@ Get-DnsClientServerAddress -InterfaceAlias Ethernet
 The resulting output showed `192.168.10.10` as the IPv4 DNS server. The
 IPv6 loopback entry remained visible.
 
-**Evidence:**\
-`images/26-dns-client-initial-config.png`\
-`images/27-dns-client-corrected.png`
+![26 dns client initial config](images/26-dns-client-initial-config.webp)
+![27 dns client corrected](images/27-dns-client-corrected.webp)
+
 
 ### 6.7 Verify domain name resolution
 
@@ -430,7 +443,8 @@ The result returned:
 
 The DNS Server service was also checked and shown as running.
 
-**Evidence:** `images/28-domain-name-resolution.png`
+![28 domain name resolution](images/28-domain-name-resolution.webp)
+
 
 An LDAP domain-controller locator SRV lookup was also performed:
 
@@ -444,7 +458,8 @@ included initial DNS timeout messages before the SRV result was
 displayed, so the lookup should be repeated during any subsequent health
 check to confirm consistent resolver behaviour.
 
-**Evidence:** `images/29-ldap-srv-record-lookup.webp`
+![29 ldap srv record lookup](images/29-ldap-srv-record-lookup.webp)
+
 
 ## 7. Validation Results
 
@@ -568,11 +583,17 @@ completed.
 
 ## 10. Related Documentation
 
--   Active Directory parent category: `04-Active-Directory/`
--   DNS documentation: `04-Active-Directory/04-DNS/`
--   Authentication documentation:
-    `04-Active-Directory/03-Authentication/`
--   Group Policy documentation: `04-Active-Directory/02-Group-Policy/`
+### Repository documentation
+
+- [Active Directory knowledge-base index](https://github.com/MkhithiAzureNet/KB-Real-World-Cases/tree/main/04-Active-Directory)
+- [AD-001 — Troubleshooting and Unlocking a User Account in Microsoft Entra Domain Services](https://github.com/MkhithiAzureNet/KB-Real-World-Cases/blob/main/04-Active-Directory/05-Troubleshooting/AD-001-Troubleshooting-and-Unlocking-a-User-Account-in-Microsoft-Entra-Domain-Services.md) — related identity troubleshooting, specifically for Microsoft Entra Domain Services. This is distinct from the on-premises AD DS deployment documented here.
+
+### Microsoft Learn
+
+- [Active Directory Domain Services overview](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/get-started/virtual-dc/active-directory-domain-services-overview)
+- [Install Active Directory Domain Services](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/deploy/install-active-directory-domain-services--level-100-)
+- [DNS and AD DS](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/dns-and-ad-ds)
+- [Dcdiag command reference](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/dcdiag)
 
 ## 11. Evidence
 
@@ -589,35 +610,35 @@ Suggested directory layout:
     └── AD-002-Windows-Server-2022-Domain-Controller-Deployment/
         ├── AD-002-Windows-Server-2022-Domain-Controller-Deployment.md
         └── images/
-            ├── 01-server-manager-first-login.png
-            ├── 02-local-server-properties.png
-            ├── 03-rename-server-dc01.png
-            ├── 04-static-ipv4-configuration.png
-            ├── 05-static-ipv4-verification.png
-            ├── 06-time-zone-south-africa.png
-            ├── 07-add-roles-before-you-begin.png
-            ├── 08-installation-type.png
-            ├── 09-select-destination-server.png
-            ├── 10-add-ad-ds-features.png
-            ├── 11-ad-ds-role-information.png
-            ├── 12-confirm-ad-ds-installation.png
-            ├── 13-ad-ds-role-installation-success.png
-            ├── 14-domain-controller-options.png
-            ├── 15-dns-delegation-notice.png
-            ├── 16-netbios-domain-name.png
-            ├── 17-ad-ds-storage-paths.png
-            ├── 18-review-new-forest.png
-            ├── 19-prerequisite-check.png
-            ├── 20-promotion-success-restart.png
-            ├── 21-ad-domain-verification.png
-            ├── 22-ad-forest-verification.png
-            ├── 23-domain-controller-verification.png
-            ├── 24-ad-ds-services-running.png
-            ├── 25-dcdiag-dns-test.png
-            ├── 26-dns-client-initial-config.png
-            ├── 27-dns-client-corrected.png
-            ├── 28-domain-name-resolution.png
-            └── 29-ldap-srv-record-lookup.png
+            ├── 01-server-manager-first-login.webp
+            ├── 02-local-server-properties.webp
+            ├── 03-rename-server-dc01.webp
+            ├── 04-static-ipv4-configuration.webp
+            ├── 05-static-ipv4-verification.webp
+            ├── 06-time-zone-south-africa.webp
+            ├── 07-add-roles-before-you-begin.webp
+            ├── 08-installation-type.webp
+            ├── 09-select-destination-server.webp
+            ├── 10-add-ad-ds-features.webp
+            ├── 11-ad-ds-role-information.webp
+            ├── 12-confirm-ad-ds-installation.webp
+            ├── 13-ad-ds-role-installation-success.webp
+            ├── 14-domain-controller-options.webp
+            ├── 15-dns-delegation-notice.webp
+            ├── 16-netbios-domain-name.webp
+            ├── 17-ad-ds-storage-paths.webp
+            ├── 18-review-new-forest.webp
+            ├── 19-prerequisite-check.webp
+            ├── 20-promotion-success-restart.webp
+            ├── 21-ad-domain-verification.webp
+            ├── 22-ad-forest-verification.webp
+            ├── 23-domain-controller-verification.webp
+            ├── 24-ad-ds-services-running.webp
+            ├── 25-dcdiag-dns-test.webp
+            ├── 26-dns-client-initial-config.webp
+            ├── 27-dns-client-corrected.webp
+            ├── 28-domain-name-resolution.webp
+            └── 29-ldap-srv-record-lookup.webp
 ```
 
 ------------------------------------------------------------------------
