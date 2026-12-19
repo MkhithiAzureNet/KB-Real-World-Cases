@@ -61,7 +61,9 @@ The Active Directory module was imported and the domain inspected:
 Import-Module ActiveDirectory
 Get-ADDomain
 ```
+**Evidence 01 — Domain baseline.** Get-ADDomain confirmed ad.ubuntupay.test and DC01 as the domain role owner.
 
+![Domain baseline](images/01-domain-and-forest-baseline.webp)
 The output confirmed:
 - Domain DNS name and forest: `ad.ubuntupay.test`
 - NetBIOS name: `AD`
@@ -116,9 +118,12 @@ foreach ($OU in $ComputerOUs) {
 ```
 
 During implementation, initial attempts used an incorrect cmdlet spelling. PowerShell reported that `New-ADOrganizationalUnit` was not recognized. The spelling was corrected and the commands completed.
+**Evidence 02 — OU command troubleshooting.** Initial OU creation attempts showed cmdlet-name and spelling errors.
 
-**Evidence:** See screenshots 02–04 below.
+![OU command troubleshooting](images/02-parent-ou-command-typo-troubleshooting.png)
+**Evidence 03 — OU creation commands.** The corrected parent UbuntuPay OU and child OU creation commands.
 
+![OU creation commands](images/03-parent-ou-and-child-ou-creation.png)
 ### 5.2 Validate the OU structure
 
 The OU hierarchy was checked with:
@@ -140,7 +145,9 @@ Get-ADOrganizationalUnit `
 ```
 
 The query returned Finance, HR, IT and Sales at the expected distinguished-name paths.
+**Evidence 04 — OU hierarchy validation.** The OU query returned the UbuntuPay hierarchy and distinguished names.
 
+![OU hierarchy validation](images/04-ou-hierarchy-validation.webp)
 ### 5.3 Assess the default domain password policy
 
 The original policy was inspected with:
@@ -160,7 +167,9 @@ The initial output showed:
 - Minimum password age: unset/zero
 - Lockout threshold: 0 (account lockout disabled by this policy)
 - Lockout duration: 30 minutes
+**Evidence 05 — Initial password policy.** The original default domain password policy before changes.
 
+![Initial password policy](images/05-initial-domain-password-policy.webp)
 ### 5.4 Update and verify the password policy
 
 The lab policy was updated to use a 14-character minimum, complexity enabled, password history of 24, lockout threshold of five attempts, and 30-minute lockout and observation windows.
@@ -196,7 +205,12 @@ Get-ADDefaultDomainPasswordPolicy | Format-List *
 | Lockout observation window | 30 minutes |
 
 The final output showed a one-day minimum password age, although the first policy snapshot showed no minimum age. The final observed value is recorded without assuming the cause of the difference.
+**Evidence 06 — Password policy command correction.** The first policy update had an unsupported parameter; a corrected command followed.
 
+![Password policy command correction](images/06-password-policy-update-and-parameter-error.webp)
+**Evidence 07 — Final password policy.** The full policy output confirmed the new minimum length, complexity, history and lockout settings.
+
+![Final password policy](images/07-password-policy-full-validation.png)
 **Security note:** These are lab choices, not universal production defaults. Account lockout thresholds should be risk-assessed because malicious users can intentionally lock out accounts. Production password and authentication policy should follow organizational security standards.
 
 ### 5.5 Prepare the employee dataset
@@ -223,7 +237,9 @@ It contains five fictional employees and these attributes:
 | Kabelo | Molefe | `kmolefe` | IT | IT Support Engineer |
 
 The employee identities are fictional. No passwords are stored in the dataset.
+**Evidence 08 — Employee dataset preparation.** Five fictional employee records were prepared with name, username, department and job title fields.
 
+![Employee dataset preparation](images/08-employee-dataset-preparation.webp)
 ### 5.6 Establish the scripts directory and load the dataset
 
 The `C:\Scripts` directory was created and the dataset file was confirmed in the directory. The source file was loaded into the session:
@@ -231,7 +247,12 @@ The `C:\Scripts` directory was created and the dataset file was confirmed in the
 ```powershell
 . .\employeedataset.ps1
 ```
+**Evidence 09 — Scripts directory.** C:\Scripts was created and employeedataset.ps1 was saved there.
 
+![Scripts directory](images/09-scripts-directory-and-dataset-file.webp)
+**Evidence 10 — Dataset content.** The employee dataset contents were reviewed in Notepad.
+
+![Dataset content](images/10-employee-dataset-content-review.webp)
 The first `Format-Table` attempt showed headings without values because the dataset records were hashtables rather than ordinary objects exposing the keys as properties in that pipeline.
 
 The records were inspected and normalized:
@@ -245,16 +266,33 @@ $EmployeeObjects = @(
 ```
 
 After conversion, all five records displayed their expected properties.
+**Evidence 11 — Dataset import.** The source array loaded with five records; the initial Format-Table did not render hashtable keys as properties.
 
+![Dataset import](images/11-dataset-import-and-initial-empty-format-table.webp)
+**Evidence 12 — Hashtable normalization.** Hashtable entries were inspected and normalized into PSCustomObject records.
+
+![Hashtable normalization](images/12-hashtable-inspection-and-object-conversion.webp)
 ### 5.7 Validate the dataset and destination OUs
 
 The preparation work included checks for duplicate usernames and missing required attributes. Initial commands exposed incorrect property access against hashtables, a missing variable reference and an incorrectly constructed AD filter. These were reviewed and corrected.
 
 The departmental OU query then returned the four expected destinations: Finance, HR, IT and Sales.
+**Evidence 13 — Initial validation errors.** Initial duplicate-check and OU lookup attempts exposed property-access and syntax errors.
 
+![Initial validation errors](images/13-initial-validation-command-errors.webp)
+**Evidence 14 — Validation correction.** The normalized objects were used for duplicate and missing-field checks; the OU query syntax was corrected.
+
+![Validation correction](images/14-duplicate-and-missing-field-validation-correction.webp)
+**Evidence 15 — OU validation results.** The departmental OU search returned the required departments.
+
+![OU validation results](images/15-employee-object-and-ou-validation-results.webp)
+**Evidence 16 — Department OU results.** Finance, HR, IT and Sales were returned beneath the Users OU.
+
+![Department OU results](images/16-department-ou-validation-results.webp)
+**Evidence 17 — Preparation checkpoint.** The screenshots capture preparation and validation only; user accounts have not been created.
+
+![Preparation checkpoint](images/17-dataset-and-ou-validation-checkpoint.webp)
 The evidence supports dataset loading, normalization and department OU discovery. The screenshots do not show a completed `New-ADUser` run.
-
-**Evidence:** Screenshots 08–17 below.
 
 ## 6. Validation and Results
 
@@ -338,83 +376,4 @@ The UbuntuPay AD environment now has a validated OU structure, an updated defaul
 
 ## 11. Evidence
 
-All screenshots are stored in the adjacent `images/` directory and embedded inline below. Relative paths are used so GitHub renders the evidence when the folder is committed.
-
-```text
-04-Active-Directory/
-└── 02-User-Management/
-    └── AD-003-Organizational-Structure-and-User-Provisioning-Preparation/
-        ├── AD-003-Organizational-Structure-and-User-Provisioning-Preparation.md
-        └── images/
-```
-
-### Screenshot evidence index
-
-**01. Domain baseline**  
-Get-ADDomain confirmed ad.ubuntupay.test and DC01 as the domain role owner.  
-![Domain baseline](images/01-domain-and-forest-baseline.webp)
-
-**02. OU command troubleshooting**  
-Initial OU creation attempts showed cmdlet-name and spelling errors.  
-![OU command troubleshooting](images/02-parent-ou-command-typo-troubleshooting.png)
-
-**03. OU creation commands**  
-The corrected parent UbuntuPay OU and child OU creation commands.  
-![OU creation commands](images/03-parent-ou-and-child-ou-creation.png)
-
-**04. OU hierarchy validation**  
-The OU query returned the UbuntuPay hierarchy and distinguished names.  
-![OU hierarchy validation](images/04-ou-hierarchy-validation.webp)
-
-**05. Initial password policy**  
-The original default domain password policy before changes.  
-![Initial password policy](images/05-initial-domain-password-policy.webp)
-
-**06. Password policy command correction**  
-The first policy update had an unsupported parameter; a corrected command followed.  
-![Password policy command correction](images/06-password-policy-update-and-parameter-error.webp)
-
-**07. Final password policy**  
-The full policy output confirmed the new minimum length, complexity, history and lockout settings.  
-![Final password policy](images/07-password-policy-full-validation.png)
-
-**08. Employee dataset preparation**  
-Five fictional employee records were prepared with name, username, department and job title fields.  
-![Employee dataset preparation](images/08-employee-dataset-preparation.webp)
-
-**09. Scripts directory**  
-C:\Scripts was created and employeedataset.ps1 was saved there.  
-![Scripts directory](images/09-scripts-directory-and-dataset-file.webp)
-
-**10. Dataset content**  
-The employee dataset contents were reviewed in Notepad.  
-![Dataset content](images/10-employee-dataset-content-review.webp)
-
-**11. Dataset import**  
-The source array loaded with five records; the initial Format-Table did not render hashtable keys as properties.  
-![Dataset import](images/11-dataset-import-and-initial-empty-format-table.webp)
-
-**12. Hashtable normalization**  
-Hashtable entries were inspected and normalized into PSCustomObject records.  
-![Hashtable normalization](images/12-hashtable-inspection-and-object-conversion.webp)
-
-**13. Initial validation errors**  
-Initial duplicate-check and OU lookup attempts exposed property-access and syntax errors.  
-![Initial validation errors](images/13-initial-validation-command-errors.webp)
-
-**14. Validation correction**  
-The normalized objects were used for duplicate and missing-field checks; the OU query syntax was corrected.  
-![Validation correction](images/14-duplicate-and-missing-field-validation-correction.webp)
-
-**15. OU validation results**  
-The departmental OU search returned the required departments.  
-![OU validation results](images/15-employee-object-and-ou-validation-results.webp)
-
-**16. Department OU results**  
-Finance, HR, IT and Sales were returned beneath the Users OU.  
-![Department OU results](images/16-department-ou-validation-results.webp)
-
-**17. Preparation checkpoint**  
-The screenshots capture preparation and validation only; user accounts have not been created.  
-![Preparation checkpoint](images/17-dataset-and-ou-validation-checkpoint.webp)
-
+The screenshots are embedded beside the implementation activity they support, rather than collected in a separate gallery. All image files are stored in the adjacent `images/` directory and use relative paths so they render correctly in GitHub.
