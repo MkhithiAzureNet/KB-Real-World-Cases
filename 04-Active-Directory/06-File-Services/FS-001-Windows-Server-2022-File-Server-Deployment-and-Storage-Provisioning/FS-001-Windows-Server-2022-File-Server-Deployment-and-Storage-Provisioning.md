@@ -1,8 +1,10 @@
 # FS-001 — Deploying a Domain-Joined File Server and Provisioning Dedicated Data Storage
 
-> **Document type:** Implementation / knowledge-base article  
-> **Category:** Windows Server — File Services  
-> **Status:** Completed and validated in a lab environment  
+> **Document type:** Implementation project / knowledge-base article  
+> **Implementation ID:** FS-001  
+> **Workstream:** Active Directory — File Services  
+> **Project:** UbuntuPay Active Directory Lab  
+> **Status:** Completed — core deployment and storage provisioning validated  
 > **Platform:** Windows Server 2022 (Desktop Experience)  
 > **Hypervisor:** Microsoft Hyper-V  
 > **File server:** `FS01`  
@@ -11,46 +13,90 @@
 
 ---
 
-## 1. Overview
+## 1. Document Information
 
-This article documents the deployment of `FS01` as a dedicated, domain-joined Windows file server for the UbuntuPay Active Directory lab. The work covered initial server access, static IPv4 configuration on the isolated Hyper-V `AD` switch, domain membership, installation of the File Server role, inspection of the initial storage layout, and provisioning of a separate data volume.
+| Field | Details |
+|---|---|
+| Project ID | Not formally assigned — local lab project |
+| Implementation ID | FS-001 |
+| Project | UbuntuPay Active Directory Lab |
+| Workstream | Windows Server File Services |
+| Related requirement | Deploy a domain-joined file server and provision dedicated storage for departmental file services |
+| Environment or scope | Local Hyper-V lab; internal `AD` virtual switch and NAT-backed lab subnet |
+| Region or location | Not applicable — local lab |
+| Implementation approach | Hyper-V Manager and Windows PowerShell |
+| Status | Completed — domain membership, File Server role, and data-volume health validated |
 
-The operating system remains on the original virtual disk. A second, dynamically expanding VHDX was added for departmental data and prepared as an NTFS volume labelled `DepartmentData` on drive `E:`.
+This is a practical lab implementation record. The objective was derived from the lab build-out; no separate formal business requirements document was supplied.
 
-This implementation establishes the file-server foundation. Departmental folders, SMB shares, share permissions, NTFS permissions, AGDLP group mapping, and user access tests are subsequent activities and are **not** claimed as completed in this article.
+## 2. Implementation Objective
 
-## 2. Objectives
+Deploy `FS01` as a dedicated Windows member server for the UbuntuPay Active Directory environment and prepare separate storage for departmental data.
 
-- Deploy a dedicated member server rather than placing file shares on the domain controller.
-- Configure stable addressing on the isolated Hyper-V lab network.
-- Join the server to `ad.ubuntupay.test` and place its computer account in the Servers OU.
-- Install and verify the Windows File Server role.
-- Inspect the operating system disk and mounted installation media before changing storage.
-- Add a separate 40 GB virtual data disk, initialize it as GPT, create an NTFS volume, and verify its health.
+The implementation covered initial server access, static IPv4 and DNS client configuration, domain joining and OU placement, installation of the Windows File Server role, inspection of existing disks and volumes, and provisioning of a dedicated NTFS data volume.
 
-## 3. Lab environment and design
+**Out of scope for this implementation:** creating departmental folders, publishing SMB shares, implementing share and NTFS permissions, applying AGDLP group mappings, and testing employee access. Those activities remain the next file-services milestone.
 
-### 3.1 Infrastructure context
+## 3. Original Requirements
 
-| Component | Role | Lab configuration |
+The lab work required a file-server member system that could use the existing domain services and provide a separate data volume without placing file data on the domain controller.
+
+The implementation requirements were:
+
+1. Use the existing UbuntuPay AD domain and domain controller.
+2. Connect the file server to the isolated Hyper-V `AD` switch.
+3. Assign a stable static IPv4 configuration and use `DC01` for internal DNS.
+4. Join the member server to the domain and place its computer account in the Servers OU.
+5. Install the File Server role.
+6. Inspect the original OS disk and installation media before changing storage.
+7. Provision a separate 40 GB virtual data disk and verify the resulting NTFS volume.
+
+No SMB share or department-level access requirement is marked complete because those settings were not configured or tested during this milestone.
+
+## 4. Architecture and Configuration
+
+### 4.1 Lab topology
+
+```text
+                 Hyper-V host
+                     |
+             Internal switch: AD
+                     |
+            10.77.77.0/24 lab NAT
+                     |
+        +------------+-------------+
+        |            |             |
+      DC01          WS01          FS01
+      AD DS         Client        File server
+      DNS           Workstation   File Server role
+      .10           .20           .30
+        |            |             |
+        +------------+-------------+
+              ad.ubuntupay.test
+```
+
+### 4.2 Infrastructure configuration
+
+| Component | Role | Lab IPv4 configuration |
 |---|---|---|
 | `DC01` | Active Directory Domain Services and DNS | `10.77.77.10/24` |
 | `WS01` | Windows 11 domain workstation | `10.77.77.20/24` |
 | `FS01` | Domain member file server | `10.77.77.30/24` |
-| Hyper-V switch | Internal lab switch | `AD` |
+| Hyper-V switch | Internal virtual switch | `AD` |
+| Lab subnet | Isolated Hyper-V NAT network | `10.77.77.0/24` |
+| Lab gateway | Hyper-V NAT gateway | `10.77.77.1` |
 | Domain / forest | UbuntuPay lab domain | `ad.ubuntupay.test` |
-| Lab subnet | Isolated Hyper-V network | `10.77.77.0/24` |
 
-The IP addresses in this article are the private addresses assigned to the isolated lab network, not public addresses or the administrator's physical LAN addressing.
+**Addressing history:** The earlier AD-002 and WS-001 deployment records show the original `192.168.10.0/24` lab addressing. Before this file-server milestone, the Hyper-V internal network was moved to the separate `10.77.77.0/24` lab NAT subnet to avoid overlap with the physical network. The values in this document describe the later lab configuration; the difference from the earlier records is an intentional network change, not a typo. These are private lab addresses, not public IP addresses or the physical LAN's addressing.
 
-### 3.2 FS01 configuration
+### 4.3 FS01 configuration
 
 | Setting | Observed configuration |
 |---|---|
 | Computer name | `FS01` |
 | Operating system | Windows Server 2022, Desktop Experience |
-| Hypervisor | Microsoft Hyper-V, Generation 2 VM |
-| Memory | 2 GB shown in the Hyper-V VM settings during data-disk attachment |
+| Hyper-V generation | Generation 2 |
+| Memory | 2 GB shown in VM settings during data-disk attachment |
 | Network adapter | Microsoft Hyper-V Network Adapter |
 | Virtual switch | `AD` (Internal) |
 | IPv4 address | `10.77.77.30/24` |
@@ -59,75 +105,63 @@ The IP addresses in this article are the private addresses assigned to the isola
 | Domain | `ad.ubuntupay.test` |
 | Computer account OU | `OU=Servers,OU=Computers,OU=UbuntuPay` |
 | File Server role | Installed |
-| OS virtual disk | Approximately 60 GB |
+| Existing OS virtual disk | Approximately 60 GB |
 | Dedicated data VHDX | 40 GB, dynamically expanding |
 | Data volume | `E:` — `DepartmentData`, NTFS |
 
-## 4. Initial deployment and network configuration
+## 5. Implementation Activities
 
-### 4.1 Initial server access
+### 5.1 Initial server access and adapter inspection
 
-After Windows Server installation, the Server Manager Dashboard was available and the server could be administered with the local Administrator account. The VM was connected to the Hyper-V internal switch named `AD`.
+After Windows Server installation, Server Manager opened to the Dashboard. The VM was administered with its local Administrator account and was connected to the Hyper-V internal switch named `AD`.
+
+The Ethernet adapter was detected and reported as `Up`. Before static addressing was configured, it had an APIPA address (`169.254.174.175`) and no IPv4 default gateway. This was consistent with the isolated switch not providing a DHCP lease at that point.
 
 ![Initial Server Manager access](images/01-server-manager-initial-access.webp)
 
-### 4.2 Inspect the network adapter
-
-The Ethernet adapter was detected and reported as `Up`. Before static addressing was configured, the interface had an APIPA address (`169.254.174.175`) and no IPv4 default gateway. This is expected when an interface does not obtain a DHCP lease on an isolated internal switch without a DHCP service.
-
-The adapter name was confirmed as `Ethernet` before applying the network configuration.
-
 ![Initial adapter and APIPA configuration](images/02-initial-adapter-apipa.webp)
 
-### 4.3 Configure the static IPv4 address
+### 5.2 Configure static IPv4 and DNS
 
-The temporary APIPA address was removed after DHCP was disabled. The following configuration was applied:
+The adapter name was confirmed as `Ethernet`. The final static network settings recorded for FS01 were:
+
+| Setting | Verified value |
+|---|---|
+| IPv4 address | `10.77.77.30` |
+| Subnet mask | `255.255.255.0` (`/24`) |
+| Default gateway | `10.77.77.1` |
+| Preferred DNS | `10.77.77.10` (`DC01`) |
+| DHCP | Disabled |
+
+The captured PowerShell session set the DNS client address and displayed the resulting interface configuration:
 
 ```powershell
-Set-NetIPInterface -InterfaceAlias "Ethernet" -AddressFamily IPv4 -Dhcp Disabled
-
-Get-NetIPAddress -InterfaceAlias "Ethernet" -AddressFamily IPv4 |
-    Where-Object { $_.IPAddress -like "169.254.*" } |
-    Remove-NetIPAddress -Confirm:$false
-
-New-NetIPAddress -InterfaceAlias "Ethernet" `
-    -IPAddress "10.77.77.30" `
-    -PrefixLength 24 `
-    -DefaultGateway "10.77.77.1"
-
-Set-DnsClientServerAddress -InterfaceAlias "Ethernet" `
-    -ServerAddresses "10.77.77.10"
-
+Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ServerAddresses "10.77.77.10"
 Get-NetIPConfiguration -InterfaceAlias "Ethernet"
 ```
 
-The verified configuration was `10.77.77.30/24`, gateway `10.77.77.1`, and DNS server `10.77.77.10`.
+The screenshots establish the final IPv4, gateway, and DNS values. They do not preserve the exact command or UI sequence used to assign the static IPv4 address, so this article records the verified result without attributing an unobserved configuration command to the implementation.
 
 ![FS01 static IPv4 and DNS configuration](images/03-static-ip-and-dns-configuration.webp)
 
-### 4.4 Validate connectivity and DNS
+### 5.3 Validate connectivity to DC01 and domain DNS
 
-The first ping attempt returned `Destination host unreachable`. Investigation showed that `DC01` was powered off in Hyper-V. No address changes were required: `DC01` was started, then connectivity was retested successfully.
+The initial ping to DC01 did not succeed. The cause and resolution are documented in the separate troubleshooting case [FS-TS-001 — DC01 powered off during file-server connectivity validation](../../05-Troubleshooting/FS-TS-001-DC01-Powered-Off-During-File-Server-Connectivity-Validation.md).
 
-The final tests confirmed:
-
-- Four ICMP replies from `10.77.77.10` with no packet loss.
-- `DC01.ad.ubuntupay.test` resolved to `10.77.77.10` when queried against the DC01 DNS service.
+After DC01 was started, FS01 successfully reached the domain controller. The final checks showed four successful ping replies and successful DNS resolution of the DC host record:
 
 ```powershell
 ping 10.77.77.10
 Resolve-DnsName DC01.ad.ubuntupay.test -Server 10.77.77.10
 ```
 
+The DNS response returned `DC01.ad.ubuntupay.test` as an A record resolving to `10.77.77.10`.
+
 ![Successful DC01 ping and DNS resolution](images/04-dc01-connectivity-and-dns-validation.webp)
 
-> **Troubleshooting note:** A destination-host-unreachable response was caused by the target domain controller being powered off, not by an incorrect FS01 static address. Checking the target VM's power state prevented unnecessary network reconfiguration.
+### 5.4 Join FS01 to the UbuntuPay domain
 
-## 5. Domain join and membership validation
-
-### 5.1 Join the UbuntuPay domain
-
-Domain credentials were requested securely with `Get-Credential`. The domain join operation also applied the final computer name and specified the Servers OU:
+Domain credentials were requested interactively using `Get-Credential`. The computer was renamed to `FS01` during the join and placed in the Servers OU:
 
 ```powershell
 $Credential = Get-Credential
@@ -140,37 +174,39 @@ Add-Computer `
     -Restart
 ```
 
-The password was entered interactively and is not stored in this documentation. The credential supplied must be an authorized domain account with permission to join computers to the domain and create or use the target computer object.
+The credential was supplied at the secure prompt. No password was embedded in the command or recorded in this article.
 
 ![Domain join command and credential prompt](images/05-domain-join-command.webp)
 
-### 5.2 Verify domain controller discovery and membership
+### 5.5 Verify domain controller discovery and domain membership
 
-After the restart, the system reported the hostname as `FS01`. `nltest` successfully located `DC01` as the domain controller for `ad.ubuntupay.test`:
+After the restart, the hostname was confirmed as `FS01`. Domain controller discovery was tested with `nltest`:
 
 ```powershell
 hostname
 nltest /dsgetdc:ad.ubuntupay.test
 ```
 
-The machine-level membership check returned:
+The command successfully located `DC01.ad.ubuntupay.test` at `10.77.77.10`.
+
+Machine-level domain membership was checked with:
 
 ```powershell
 Get-CimInstance Win32_ComputerSystem |
     Select-Object Name, Domain, PartOfDomain
 ```
 
-Observed result: `Name = FS01`, `Domain = ad.ubuntupay.test`, and `PartOfDomain = True`.
+The result showed `Name = FS01`, `Domain = ad.ubuntupay.test`, and `PartOfDomain = True`.
 
-![Domain controller discovery and local administrator session](images/06-domain-controller-discovery.webp)
+![Domain controller discovery](images/06-domain-controller-discovery.webp)
 
 ![Domain membership verification](images/07-domain-membership-verification.webp)
 
-> **Administrator account note:** After the join, the session shown was `FS01\Administrator`, the server's local Administrator account. A local account can still be used to administer the member server. Domain Administrator credentials are required for domain-level operations, but an administrator does not need to sign in with the Domain Administrator account for every local server task.
+**Administrator context:** The post-restart session shown was `FS01\Administrator`, the server's local Administrator account. A local account can be used for local server administration. Domain-level tasks require an authorized domain identity, but an administrator does not need to use Domain Administrator for every local server task.
 
-## 6. Install the File Server role
+### 5.6 Install the File Server role
 
-The File Server role and management tools were installed from elevated PowerShell:
+The File Server role and management tools were installed from an elevated PowerShell session:
 
 ```powershell
 Install-WindowsFeature -Name FS-FileServer -IncludeManagementTools
@@ -178,13 +214,13 @@ Install-WindowsFeature -Name FS-FileServer -IncludeManagementTools
 Get-WindowsFeature FS-FileServer
 ```
 
-The installation returned `Success = True`, `Restart Needed = No`, and the feature query showed the File Server role as `Installed`.
+The installation returned `Success = True`, `Restart Needed = No`, and the feature query showed `FS-FileServer` as `Installed`.
 
 ![File Server role installation and verification](images/08-file-server-role-installed.webp)
 
-## 7. Inspect existing storage before adding a data disk
+### 5.7 Inspect existing disks and volumes
 
-Before changing the storage layout, the existing disks and volumes were inventoried:
+Before adding or formatting storage, the existing disks and volumes were inventoried:
 
 ```powershell
 Get-Disk |
@@ -194,40 +230,49 @@ Get-Volume |
     Format-Table DriveLetter, FileSystemLabel, FileSystem, Size, SizeRemaining -AutoSize
 ```
 
-The initial inspection showed one approximately 60 GB virtual disk (Disk 0, GPT, Online). The `C:` volume was NTFS and held the operating system. `D:` was a UDF volume labelled with the Windows Server installation media. Small unlettered system partitions were also present and were left unchanged.
+The inspection showed:
 
-Because the installation media occupied `D:`, the new data volume was assigned `E:`. No existing system or installation-media partition was reformatted.
+| Item | Observed state |
+|---|---|
+| Disk 0 | Approximately 60 GB, Online, GPT |
+| `C:` | NTFS system volume |
+| `D:` | UDF volume associated with the Windows Server installation media |
+| Small unlettered partitions | Present; left unchanged |
+
+The installation media occupied `D:`, so the new data volume was assigned `E:`. Existing system and installation-media partitions were not reformatted.
 
 ![Initial disk and volume inventory](images/09-initial-storage-inventory.webp)
 
-## 8. Add a dedicated 40 GB virtual data disk
+### 5.8 Attach a dedicated 40 GB virtual disk
 
-### 8.1 Attach a new virtual hard disk
-
-The FS01 VM was shut down before its virtual hardware was modified. In Hyper-V Manager, a new hard drive was added through the SCSI Controller.
-
-The new disk was configured with these properties:
+The FS01 VM was shut down before modifying its virtual hardware. In Hyper-V Manager, a new hard drive was added to the SCSI Controller.
 
 | Setting | Value |
 |---|---|
 | Virtual disk format | VHDX |
 | Allocation type | Dynamically expanding |
 | File name | `FS01-Data.vhdx` |
-| Host storage location | Hyper-V default Virtual Hard Disks directory |
+| Host storage location | `C:\ProgramData\Microsoft\Windows\Virtual Hard Disks\` |
 | Maximum capacity | 40 GB |
 | Controller | SCSI Controller |
 
-A dynamically expanding VHDX consumes host storage as data is written, up to its configured maximum. Capacity planning must therefore consider both the guest's virtual capacity and the free space available on the Hyper-V host.
+A dynamically expanding VHDX grows as data is written, up to its configured maximum. This conserves host storage initially, but the Hyper-V host must still have sufficient free capacity as the guest writes data.
 
 ![Hyper-V SCSI controller disk attachment](images/10-hyperv-add-data-disk.webp)
+
 ![VHDX allocation type](images/11-vhdx-dynamic-allocation.png)
+
 ![VHDX name and location](images/12-vhdx-name-and-location.webp)
+
 ![VHDX size configuration](images/13-vhdx-size-configuration.webp)
+
 ![VHDX creation summary](images/14-vhdx-creation-summary.webp)
 
-### 8.2 Bring the new disk online
+### 5.9 Bring the new disk online
 
-After FS01 was started, Windows detected the additional disk as Disk 1. It was initially `Offline` and had a `RAW` partition style, which is normal for a newly attached blank virtual disk.
+After FS01 was started, Windows detected the additional disk as Disk 1. It was initially `Offline` and had a `RAW` partition style, which is expected for a newly attached blank virtual disk.
+
+The disk inventory was checked before taking Disk 1 online:
 
 ```powershell
 Get-Disk |
@@ -241,12 +286,15 @@ Get-Disk |
 
 The verification showed Disk 1 as `Online` and `IsOffline = False`. Disk 0 remained unchanged.
 
+**Safety note:** Disk numbers can change between systems and reboots. Confirm the disk identity, size, and state before running disk-initialization or formatting commands. Do not blindly reuse Disk 1 in another environment.
+
 ![New disk detected offline and RAW](images/15-new-disk-offline-raw.webp)
+
 ![New disk brought online](images/16-new-disk-online.webp)
 
-### 8.3 Initialize GPT and create the data partition
+### 5.10 Initialize GPT, create the partition, and format NTFS
 
-Disk 1 was initialized as GPT, then a partition using the maximum available capacity was created with drive letter `E:`:
+Disk 1 was initialized as GPT. A partition using the maximum available capacity was created with drive letter `E:`:
 
 ```powershell
 Initialize-Disk -Number 1 -PartitionStyle GPT
@@ -258,9 +306,7 @@ The new partition was reported at approximately 39.98 GB.
 
 ![Disk initialized as GPT and E partition created](images/17-gpt-initialization-and-partition.webp)
 
-### 8.4 Format the volume as NTFS and verify
-
-The new partition was formatted as NTFS and given the volume label `DepartmentData`:
+The new partition was then formatted as NTFS and labelled `DepartmentData`:
 
 ```powershell
 Format-Volume `
@@ -273,55 +319,121 @@ Get-Volume -DriveLetter E |
     Format-List DriveLetter, FileSystem, FileSystemLabel, HealthStatus, Size, SizeRemaining
 ```
 
-The final output confirmed:
-
-| Property | Result |
-|---|---|
-| Drive letter | `E:` |
-| Volume label | `DepartmentData` |
-| File system | NTFS |
-| Health status | Healthy |
-| Operational status | OK |
-| Reported capacity | Approximately 39.9 GB |
+The final output confirmed that the volume was NTFS, labelled `DepartmentData`, and had a `Healthy` status with operational status `OK`.
 
 ![DepartmentData NTFS volume formatting and verification](images/18-departmentdata-volume-formatted.webp)
 
-## 9. Final validation summary
+## 6. Validation and Results
 
-| Validation item | Expected / observed result | Status |
+| Validation | Command or evidence | Result |
 |---|---|---|
-| Static IP configuration | `10.77.77.30/24`, gateway `10.77.77.1`, DNS `10.77.77.10` | Passed |
-| DC01 connectivity | 4 replies, 0% packet loss | Passed |
-| DC01 DNS lookup | `DC01.ad.ubuntupay.test` resolves to `10.77.77.10` | Passed |
-| Domain membership | `FS01`, `ad.ubuntupay.test`, `PartOfDomain = True` | Passed |
-| Domain controller discovery | `nltest` locates `DC01` | Passed |
-| File Server role | `FS-FileServer` installed | Passed |
-| Initial storage inspection | OS disk and installation media identified | Passed |
-| Dedicated data disk | 40 GB VHDX, Disk 1 Online, GPT | Passed |
-| Data volume | `E:\`, NTFS, label `DepartmentData`, Healthy | Passed |
+| Static IP and prefix | `Get-NetIPConfiguration` | Passed — `10.77.77.30/24` |
+| Default gateway | `Get-NetIPConfiguration` | Passed — `10.77.77.1` |
+| DNS client setting | `Get-NetIPConfiguration` | Passed — `10.77.77.10` |
+| DC01 IPv4 connectivity | `ping 10.77.77.10` | Passed — 4 replies, 0% loss after DC01 started |
+| DC01 host record | `Resolve-DnsName` | Passed — resolves to `10.77.77.10` |
+| Domain controller discovery | `nltest /dsgetdc` | Passed — DC01 located |
+| Domain membership | `Get-CimInstance Win32_ComputerSystem` | Passed — `PartOfDomain = True` |
+| File Server role | `Get-WindowsFeature FS-FileServer` | Passed — Installed |
+| Initial storage inventory | `Get-Disk` and `Get-Volume` | Passed — OS volume and installation media identified |
+| Dedicated data disk | `Get-Disk` | Passed — Disk 1 Online, GPT |
+| Data volume | `Get-Volume -DriveLetter E` | Passed — NTFS, `DepartmentData`, Healthy |
 
-## 10. Current state and next implementation activities
+**Validation limitations:** The checks prove that the server joined the domain, found DC01, and had a healthy dedicated NTFS data volume. They do not prove that SMB sharing, share permissions, NTFS permissions, department-group access, backup, or end-user access have been configured. Those tests are outstanding by design.
 
-At the end of this work, FS01 is a domain-joined Windows member server with the File Server role installed and a dedicated NTFS data volume ready for file services.
+## 7. Challenges and Lessons Learned
 
-The following steps are intentionally left for the next implementation activity:
+### 7.1 DC01 was powered off during the initial connectivity test
 
-1. Create `E:\DepartmentShares` and the Finance, HR, IT, and Sales subfolders.
+- **Observed:** FS01 could not initially reach `10.77.77.10`; the ping output reported `Destination host unreachable`.
+- **Investigation:** The FS01 static network configuration was reviewed and the Hyper-V VM list was checked. DC01 was found in the Off state while FS01 was running.
+- **Confirmed root cause:** The target domain controller was powered off. The evidence did not indicate an incorrect FS01 IP configuration.
+- **Resolution:** DC01 was started. The ping and DNS lookup were repeated and succeeded.
+- **Lesson:** Check the power state and availability of dependent lab VMs before changing network settings. A failed connectivity check does not automatically mean the address, gateway, or DNS configuration is wrong.
+- **Case record:** [FS-TS-001 — DC01 powered off during file-server connectivity validation](../../05-Troubleshooting/FS-TS-001-DC01-Powered-Off-During-File-Server-Connectivity-Validation.md).
+
+### 7.2 Storage inspection before formatting
+
+- **Observed:** The original OS disk and the Windows Server installation media were both present before the new virtual disk was attached.
+- **Resolution:** Existing volumes were inspected first. The new data volume was assigned `E:` rather than changing the system or installation-media volumes.
+- **Lesson:** Inventory disks and volumes before initializing or formatting storage. Verify the target disk by size and state before making destructive changes.
+
+## 8. Security Considerations and Outstanding Work
+
+### Security and operational considerations
+
+- Keep the domain controller and file server on the intended isolated Hyper-V lab network. Do not bridge the lab into an overlapping physical LAN without planning non-overlapping addressing and routing.
+- Do not record Administrator passwords, DSRM secrets, or other credentials in screenshots, command history, or the public knowledge base.
+- Use delegated domain accounts for domain-level administration. Retain local FS01 Administrator access for local administration and recovery.
+- Monitor free space on the Hyper-V host because a dynamically expanding VHDX can grow as data is written.
+- The 40 GB data disk is a lab-sized allocation, not a production capacity recommendation.
+- Take an appropriate VM checkpoint or backup before experimenting with storage or access-control changes.
+
+### Outstanding work
+
+1. Create `E:\DepartmentShares` and the Finance, HR, IT, and Sales folders.
 2. Create Domain Local resource groups and map the existing Global departmental groups using AGDLP.
 3. Publish SMB shares and configure share permissions.
 4. Configure NTFS permissions using the Domain Local groups.
-5. Test both permitted and denied access from WS01 using the five UbuntuPay employee accounts.
+5. Test allowed and denied access from WS01 using the five UbuntuPay employee accounts.
+6. Document the access-control implementation and its evidence in a separate milestone.
 
-No departmental share or folder-level access control is claimed as implemented until those tests have been completed.
+## 9. Final Outcome
 
-## 11. Security and operational considerations
+FS01 is now a domain-joined Windows Server 2022 member server with the File Server role installed and a dedicated 40 GB VHDX provisioned as an NTFS volume labelled `DepartmentData` on `E:`.
 
-- Keep the domain controller and member file server on the intended isolated lab switch during this exercise. Do not bridge the lab into an overlapping physical LAN without first planning non-overlapping addressing and routing.
-- Do not record Administrator passwords or other secrets in screenshots, command history, or the public knowledge base.
-- Retain the local FS01 Administrator account for recovery and local administration, while using appropriately delegated domain accounts for domain-level operations.
-- Monitor free space on the Hyper-V host: a dynamically expanding VHDX can grow as guest data is written.
-- A 40 GB virtual data disk is a lab-sized allocation, not a production capacity recommendation.
+The domain membership, domain-controller discovery, DNS resolution, File Server role installation, disk initialization, partition creation, and final volume health were validated.
+
+**Implementation status:** FS-001 complete. Departmental shares, AGDLP mapping, permissions, and user access testing are not yet implemented and remain the next milestone.
+
+## 10. Related Documentation
+
+### UbuntuPay Active Directory lab
+
+- [Active Directory knowledge-base index](../../README.md)
+- [AD-002 — Windows Server 2022 Domain Controller Deployment](../../00-Deployment/AD-002-Windows-Server-2022-Domain-Controller-Deployment/AD-002-Windows-Server-2022-Domain-Controller-Deployment.md)
+- [WS-001 — Windows 11 Workstation Deployment and Active Directory Domain Join](../../00-Deployment/WS-001-Windows-11-Workstation-Deployment.md)
+- [AD-003 — Organizational Structure and User Provisioning Preparation](../../01-User-Management/AD-003-Organizational-Structure-and-User-Provisioning-Preparation/AD-003-Organizational-Structure-and-User-Provisioning-Preparation.md)
+- [AD-004 — Automated Active Directory User Provisioning](../../01-User-Management/AD-004-Automated-User-Provisioning/AD-004-Automated-Active-Directory-User-Provisioning.md)
+- [AD-006 — Group Policy Management and Workstation Security Baseline](../../02-Group-Policy/AD-006-Group-Policy-Management-and-Workstation-Security-Baseline/AD-006-Group-Policy-Management-and-Workstation-Security-Baseline.md)
+- [FS-TS-001 — DC01 powered off during file-server connectivity validation](../../05-Troubleshooting/FS-TS-001-DC01-Powered-Off-During-File-Server-Connectivity-Validation.md)
+- [AD-TS-001 — Active Directory User Account Lockout](../../05-Troubleshooting/AD-TS-001-Active-Directory-User-Account-Lockout.md)
+
+### Documentation standards
+
+- [Implementation Project Template](../../../00-Documentation-Standards/Implementation-Project-Template.md)
+- [Case Documentation Template](../../../00-Documentation-Standards/Case-Documentation-Template.md)
+
+### Microsoft Learn
+
+- [Install-WindowsFeature PowerShell reference](https://learn.microsoft.com/en-us/powershell/module/servermanager/install-windowsfeature)
+- [Add-Computer PowerShell reference](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/add-computer)
+- [New-VHD Hyper-V PowerShell reference](https://learn.microsoft.com/en-us/powershell/module/hyper-v/new-vhd)
+- [Initialize-Disk PowerShell reference](https://learn.microsoft.com/en-us/powershell/module/storage/initialize-disk)
+- [New-Partition PowerShell reference](https://learn.microsoft.com/en-us/powershell/module/storage/new-partition)
+- [Format-Volume PowerShell reference](https://learn.microsoft.com/en-us/powershell/module/storage/format-volume)
+
+## 11. Evidence
+
+The screenshots are stored in the adjacent `images/` directory and embedded inline next to the implementation activity they support.
+
+| Evidence files | What they demonstrate |
+|---|---|
+| `01-server-manager-initial-access.webp`, `02-initial-adapter-apipa.webp` | Initial server access and adapter state before static addressing |
+| `03-static-ip-and-dns-configuration.webp`, `04-dc01-connectivity-and-dns-validation.webp` | Static network settings, successful DC connectivity, and DNS resolution |
+| `05-domain-join-command.webp`, `06-domain-controller-discovery.webp`, `07-domain-membership-verification.webp` | Domain join, DC discovery, and domain membership |
+| `08-file-server-role-installed.webp` | File Server role installation and feature verification |
+| `09-initial-storage-inventory.webp` | Initial disk and volume inspection before storage changes |
+| `10-hyperv-add-data-disk.webp` through `14-vhdx-creation-summary.webp` | Hyper-V attachment and configuration of the 40 GB dynamically expanding VHDX |
+| `15-new-disk-offline-raw.webp`, `16-new-disk-online.webp` | New disk discovery and online state |
+| `17-gpt-initialization-and-partition.webp`, `18-departmentdata-volume-formatted.webp` | GPT initialization, partition creation, NTFS formatting, and final volume health |
+
+**Evidence location:** [FS-001 images directory](images/)
+
+Only screenshots supporting the documented implementation and validation are included. Credentials and passwords are not part of the evidence set.
 
 ---
 
-**End of FS-001 — File Server deployment and dedicated data-volume provisioning.**
+**Implementation:** FS-001 — File Server Deployment and Storage Provisioning  
+**Project:** UbuntuPay Active Directory Lab  
+**Status:** Completed — core deployment and dedicated storage validated
